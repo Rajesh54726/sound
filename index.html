@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundLab Class 8 - Physics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.08) 0%, transparent 25%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn {
+            transition: all 0.2s ease;
+            opacity: 0.6;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-btn:hover { opacity: 1; }
+        .nav-btn.active {
+            opacity: 1;
+            border-bottom-color: #38bdf8;
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* Giant Sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 32px; /* Bigger thumb */
+            width: 32px;
+            border-radius: 50%;
+            background: #f8fafc;
+            cursor: pointer;
+            margin-top: -12px;
+            box-shadow: 0 0 0 6px rgba(15, 23, 42, 1);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px; /* Thicker track */
+            cursor: pointer;
+            background: #334155;
+            border-radius: 4px;
+        }
+        #freqSlider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+        #ampSlider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fb7185, #f472b6); }
+
+        .hidden-module { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30">
+
+    <!-- Navbar -->
+    <nav class="border-b border-white/5 bg-[#030712]/90 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="book-open" class="text-white h-6 w-6"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">SoundLab <span class="text-indigo-400 font-light">Class 8</span></h1>
+            </div>
+            
+            <!-- Module Tabs -->
+            <div class="hidden md:flex gap-1 bg-white/5 p-1 rounded-xl">
+                <button onclick="switchModule('pitch')" id="tab-pitch" class="nav-btn active px-6 py-2 rounded-lg font-bold text-sm text-sky-300 flex items-center gap-2">
+                    <i data-lucide="music-2" class="w-4 h-4"></i> Pitch (Freq)
+                </button>
+                <button onclick="switchModule('loudness')" id="tab-loudness" class="nav-btn px-6 py-2 rounded-lg font-bold text-sm text-rose-300 flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i> Loudness (Amp)
+                </button>
+                <button onclick="switchModule('particles')" id="tab-particles" class="nav-btn px-6 py-2 rounded-lg font-bold text-sm text-emerald-300 flex items-center gap-2">
+                    <i data-lucide="wind" class="w-4 h-4"></i> Particles
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Tabs -->
+        <div class="md:hidden flex justify-around border-t border-white/5 bg-black/50 p-2">
+             <button onclick="switchModule('pitch')" class="text-xs text-sky-300 font-bold p-2">Pitch</button>
+             <button onclick="switchModule('loudness')" class="text-xs text-rose-300 font-bold p-2">Loudness</button>
+             <button onclick="switchModule('particles')" class="text-xs text-emerald-300 font-bold p-2">Particles</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow p-4 lg:p-8">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- LEFT: Learning Module (Dynamic) -->
+            <div class="lg:col-span-4 flex flex-col gap-6 fade-in" id="controlsPanel">
+                
+                <!-- MODULE 1: FREQUENCY / PITCH -->
+                <div id="module-pitch" class="module-content">
+                    <div class="glass-panel p-8 rounded-[2rem] relative overflow-hidden border border-sky-500/30">
+                        <div class="absolute top-0 right-0 p-4 opacity-20"><i data-lucide="music-2" class="w-24 h-24 text-sky-400"></i></div>
+                        
+                        <h2 class="text-2xl font-bold text-white mb-2">Experiment 1: Pitch</h2>
+                        <p class="text-sky-400 font-medium mb-8">How does Frequency change sound?</p>
+
+                        <div class="mb-10">
+                            <div class="flex justify-between mb-4 items-end">
+                                <label class="text-lg font-bold text-sky-300 uppercase tracking-widest">Frequency</label>
+                                <span id="freqVal" class="font-mono text-3xl text-white font-bold">20 Hz</span>
+                            </div>
+                            <input type="range" id="freqSlider" min="1" max="100" value="20" class="mb-4">
+                            <div class="flex justify-between text-sm text-slate-400 font-bold mt-2">
+                                <span>Deep Voice</span>
+                                <span>Whistle</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-sky-500/10 p-4 rounded-2xl border border-sky-500/20">
+                            <h3 class="text-sky-300 font-bold mb-2 flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Observation</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed" id="pitchObservation">
+                                Low Frequency = <b class="text-white">Low Pitch</b> (Deep sound).<br>
+                                Waves are far apart.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 2: AMPLITUDE / LOUDNESS -->
+                <div id="module-loudness" class="module-content hidden-module">
+                    <div class="glass-panel p-8 rounded-[2rem] relative overflow-hidden border border-rose-500/30">
+                        <div class="absolute top-0 right-0 p-4 opacity-20"><i data-lucide="bar-chart-2" class="w-24 h-24 text-rose-400"></i></div>
+                        
+                        <h2 class="text-2xl font-bold text-white mb-2">Experiment 2: Loudness</h2>
+                        <p class="text-rose-400 font-medium mb-8">How does Amplitude affect volume?</p>
+
+                        <div class="mb-10">
+                            <div class="flex justify-between mb-4 items-end">
+                                <label class="text-lg font-bold text-rose-300 uppercase tracking-widest">Amplitude</label>
+                                <span id="ampVal" class="font-mono text-3xl text-white font-bold">50%</span>
+                            </div>
+                            <input type="range" id="ampSlider" min="0" max="100" value="50" class="mb-4">
+                            <div class="flex justify-between text-sm text-slate-400 font-bold mt-2">
+                                <span>Silence</span>
+                                <span>Roaring</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-rose-500/10 p-4 rounded-2xl border border-rose-500/20">
+                            <h3 class="text-rose-300 font-bold mb-2 flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Observation</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed" id="loudObservation">
+                                Low Amplitude = <b class="text-white">Soft Sound</b> (Feeble).<br>
+                                Waves are short (small height).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 3: PARTICLES -->
+                <div id="module-particles" class="module-content hidden-module">
+                    <div class="glass-panel p-8 rounded-[2rem] relative overflow-hidden border border-emerald-500/30">
+                        <div class="absolute top-0 right-0 p-4 opacity-20"><i data-lucide="wind" class="w-24 h-24 text-emerald-400"></i></div>
+                        
+                        <h2 class="text-2xl font-bold text-white mb-2">Experiment 3: The Medium</h2>
+                        <p class="text-emerald-400 font-medium mb-8">How does sound travel?</p>
+
+                        <div class="space-y-4">
+                            <div class="bg-emerald-500/10 p-4 rounded-2xl border border-emerald-500/20">
+                                <h3 class="text-emerald-300 font-bold mb-1">Longitudinal Wave</h3>
+                                <p class="text-slate-300 text-sm">
+                                    Sound needs a medium (air). The particles vibrate back and forth parallel to the direction of the wave.
+                                </p>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-white/5 p-3 rounded-xl text-center">
+                                    <div class="text-white font-bold text-lg">Compression</div>
+                                    <div class="text-xs text-slate-400">High Density area</div>
+                                </div>
+                                <div class="bg-white/5 p-3 rounded-xl text-center">
+                                    <div class="text-white font-bold text-lg">Rarefaction</div>
+                                    <div class="text-xs text-slate-400">Low Density area</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Universal Audio Control -->
+                <button id="audioBtn" class="w-full py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700 transition-all flex items-center justify-center gap-3 text-lg shadow-xl">
+                    <i data-lucide="volume-2" class="w-6 h-6"></i>
+                    <span id="audioText">Play Sound</span>
+                </button>
+            </div>
+
+            <!-- RIGHT: Big Visualizer -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                
+                <div class="glass-panel p-3 rounded-[2.5rem] shadow-2xl relative h-[500px] border border-white/10">
+                    
+                    <!-- Top Legend -->
+                    <div class="absolute top-8 left-8 right-8 flex justify-between items-start pointer-events-none z-10">
+                        <div id="graph-legend" class="bg-black/60 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/10 flex gap-6">
+                             <div class="flex items-center gap-2">
+                                <div class="w-4 h-1 bg-sky-400 rounded-full"></div> 
+                                <span class="text-xs font-bold text-slate-300 uppercase">Wavelength ($\lambda$)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-1 h-4 bg-rose-400 rounded-full"></div> 
+                                <span class="text-xs font-bold text-slate-300 uppercase">Amplitude (A)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="pointer-events-auto">
+                             <button id="freezeBtn" class="glass-button text-slate-300 px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2 bg-slate-900/80">
+                                <i data-lucide="pause" class="w-4 h-4"></i> Freeze Frame
+                            </button>
+                        </div>
+                    </div>
+
+                    <canvas id="mainCanvas" class="w-full h-full block rounded-[2rem] bg-black"></canvas>
+                    
+                    <!-- Bottom Overlay for Particles -->
+                    <div id="particle-overlay" class="absolute bottom-8 left-0 right-0 text-center pointer-events-none opacity-0 transition-opacity duration-500">
+                        <span class="bg-emerald-900/80 text-emerald-200 px-4 py-2 rounded-full text-sm font-bold border border-emerald-500/30">
+                            Particles vibrate → ← (Parallel to Wave)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Measurement Cards -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="glass-panel p-6 rounded-3xl border-l-4 border-l-sky-500 flex flex-col justify-center">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Time Period (T)</div>
+                        <div class="text-2xl font-mono text-white font-bold" id="statTime">-- ms</div>
+                        <div class="text-xs text-slate-500 mt-1">Time for 1 oscillation</div>
+                    </div>
+                    <div class="glass-panel p-6 rounded-3xl border-l-4 border-l-rose-500 flex flex-col justify-center">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Wave Velocity (v)</div>
+                        <div class="text-2xl font-mono text-white font-bold">340 m/s</div>
+                        <div class="text-xs text-slate-500 mt-1">Constant in air</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // --- Config ---
+        const config = {
+            baseFreq: 100,
+            freqMultiplier: 8,
+            particleRows: 10,
+            particleCols: 30,
+            colors: {
+                wave: '#ffffff', 
+                meanLine: 'rgba(255, 255, 255, 0.15)',
+                wavelength: '#38bdf8', 
+                amplitude: '#fb7185',
+                particle: '#94a3b8'
+            }
+        };
+
+        const state = {
+            activeModule: 'pitch', // pitch, loudness, particles
+            isPlaying: false,
+            isFrozen: false,
+            phase: 0,
+            targetFreq: 20,
+            targetAmp: 50
+        };
+
+        // --- Elements ---
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const elFreqSlider = document.getElementById('freqSlider');
+        const elAmpSlider = document.getElementById('ampSlider');
+        let audioCtx, oscillator, gainNode;
+
+        function resize() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Module Switching Logic ---
+        window.switchModule = function(modName) {
+            state.activeModule = modName;
+            
+            // 1. Update Tabs
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tab-' + modName)?.classList.add('active');
+
+            // 2. Hide all modules, Show active
+            document.querySelectorAll('.module-content').forEach(div => div.classList.add('hidden-module'));
+            document.getElementById('module-' + modName).classList.remove('hidden-module');
+
+            // 3. Reset Physics Variables for clarity
+            if (modName === 'pitch') {
+                state.targetAmp = 50; // Reset Amp to medium so we can see freq changes
+                elAmpSlider.value = 50; 
+                document.getElementById('graph-legend').style.opacity = '1';
+                document.getElementById('particle-overlay').style.opacity = '0';
+            } 
+            else if (modName === 'loudness') {
+                state.targetFreq = 20; // Reset Freq to standard so we can see amp changes
+                elFreqSlider.value = 20;
+                document.getElementById('graph-legend').style.opacity = '1';
+                document.getElementById('particle-overlay').style.opacity = '0';
+            }
+            else if (modName === 'particles') {
+                state.targetFreq = 20;
+                state.targetAmp = 50;
+                document.getElementById('graph-legend').style.opacity = '0';
+                document.getElementById('particle-overlay').style.opacity = '1';
+            }
+        };
+
+        // --- Physics Engine ---
+        function getPhysics() {
+            // Smooth Interpolation
+            const fSlider = parseFloat(elFreqSlider.value);
+            const aSlider = parseFloat(elAmpSlider.value);
+            
+            // If we are in specific modules, we might enforce certain visuals?
+            // Actually, keep it responsive to the sliders available.
+            
+            state.targetFreq += (fSlider - state.targetFreq) * 0.1;
+            state.targetAmp += (aSlider - state.targetAmp) * 0.1;
+
+            const visualFreq = state.targetFreq * 0.005; 
+            const visualAmp = state.targetAmp * 2.0; // Bigger for new big design
+            const audioHz = config.baseFreq + (state.targetFreq * config.freqMultiplier);
+            const vol = state.targetAmp / 100;
+
+            return { f: visualFreq, A: visualAmp, hz: audioHz, vol: vol, rawA: state.targetAmp, rawF: state.targetFreq };
+        }
+
+        // --- UI Updates ---
+        function updateUI(phys) {
+            if(state.activeModule === 'pitch') {
+                document.getElementById('freqVal').innerText = Math.round(phys.hz) + " Hz";
+                let obs = "Frequency is Medium.";
+                if(phys.rawF < 30) obs = "Low Frequency = <b class='text-white'>Low Pitch</b> (Deep sound).<br>Waves are long.";
+                else if(phys.rawF > 70) obs = "High Frequency = <b class='text-white'>High Pitch</b> (Shrill sound).<br>Waves are short and crowded.";
+                document.getElementById('pitchObservation').innerHTML = obs;
+            } 
+            else if(state.activeModule === 'loudness') {
+                document.getElementById('ampVal').innerText = Math.round(phys.rawA) + "%";
+                let obs = "Amplitude is Medium.";
+                if(phys.rawA < 30) obs = "Low Amplitude = <b class='text-white'>Soft Sound</b>.<br>Wave height is small.";
+                else if(phys.rawA > 70) obs = "High Amplitude = <b class='text-white'>Loud Sound</b>.<br>Wave height is large (tall).";
+                document.getElementById('loudObservation').innerHTML = obs;
+            }
+
+            document.getElementById('statTime').innerText = (1000/phys.hz).toFixed(1) + " ms";
+        }
+
+        // --- Drawing ---
+        function drawMeasurements(phys, centerY) {
+            if (state.activeModule === 'particles') return;
+
+            // Wavelength (Lambda) - Only visual in Pitch mode mostly
+            if (state.activeModule === 'pitch' || state.activeModule === 'loudness') {
+                 // Scan for peaks 
+                let peakX1 = -1, peakX2 = -1;
+                let prevY = 0;
+                // Simplified peak finding
+                for(let x=0; x<canvas.width; x+=5) {
+                    let y = phys.A * Math.sin(x * phys.f * 2 + state.phase);
+                    if (x>10 && y < prevY && prevY > 0) {
+                         if (peakX1 === -1) peakX1 = x-5;
+                         else if (peakX2 === -1) { peakX2 = x-5; break; }
+                    }
+                    prevY = y;
+                }
+
+                if (peakX1 !== -1 && peakX2 !== -1) {
+                    const yTop = centerY - phys.A - 40;
+                    ctx.strokeStyle = config.colors.wavelength;
+                    ctx.fillStyle = config.colors.wavelength;
+                    ctx.lineWidth = 2;
+                    
+                    // Wavelength Line
+                    ctx.beginPath(); ctx.moveTo(peakX1, yTop); ctx.lineTo(peakX2, yTop); ctx.stroke();
+                    // Arrows
+                    ctx.beginPath(); ctx.arc(peakX1, yTop, 4, 0, Math.PI*2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(peakX2, yTop, 4, 0, Math.PI*2); ctx.fill();
+                    // Drop lines
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath(); ctx.moveTo(peakX1, yTop); ctx.lineTo(peakX1, centerY - phys.A); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(peakX2, yTop); ctx.lineTo(peakX2, centerY - phys.A); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                if (peakX1 !== -1) {
+                    // Amplitude Line
+                    const xPos = peakX1;
+                    ctx.strokeStyle = config.colors.amplitude;
+                    ctx.fillStyle = config.colors.amplitude;
+                    ctx.beginPath(); ctx.moveTo(xPos, centerY); ctx.lineTo(xPos, centerY - phys.A); ctx.stroke();
+                    // Arrowheads
+                    ctx.beginPath(); ctx.arc(xPos, centerY, 3, 0, Math.PI*2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(xPos, centerY - phys.A, 3, 0, Math.PI*2); ctx.fill();
+                }
+            }
+        }
+
+        function drawWave(phys, centerY) {
+            // Mean Line
+            ctx.strokeStyle = config.colors.meanLine;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY); ctx.stroke();
+
+            // Wave
+            ctx.beginPath();
+            ctx.lineWidth = 5; // Thicker for "Big" look
+            ctx.strokeStyle = config.colors.wave;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = state.activeModule === 'pitch' ? '#38bdf8' : '#fb7185';
+
+            for(let x = 0; x < canvas.width; x++) {
+                const y = centerY + phys.A * Math.sin(x * phys.f * 2 + state.phase);
+                if(x===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            drawMeasurements(phys, centerY);
+        }
+
+        function drawParticles(phys, centerY) {
+            const spacingX = canvas.width / config.particleCols;
+            const spacingY = canvas.height / (config.particleRows + 2);
+
+            for (let r = 0; r < config.particleRows; r++) {
+                for (let c = 0; c < config.particleCols; c++) {
+                    const originalX = c * spacingX + (spacingX/2);
+                    const originalY = (r + 1) * spacingY;
+                    
+                    const displacement = phys.A * 1.0 * Math.sin(originalX * phys.f * 2 + state.phase);
+                    const x = originalX + displacement;
+                    const y = originalY;
+                    
+                    const density = Math.cos(originalX * phys.f * 2 + state.phase);
+                    
+                    ctx.beginPath();
+                    // Dynamic color based on compression
+                    if (density < -0.5) {
+                        ctx.fillStyle = '#10b981'; // Emerald for compression
+                        ctx.globalAlpha = 1.0;
+                    } else {
+                        ctx.fillStyle = config.colors.particle;
+                        ctx.globalAlpha = 0.4;
+                    }
+                    
+                    const size = 4; // Bigger dots
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const phys = getPhysics();
+            updateUI(phys);
+            const centerY = canvas.height / 2;
+
+            if (state.activeModule === 'particles') {
+                drawParticles(phys, centerY);
+            } else {
+                drawWave(phys, centerY);
+            }
+
+            if(state.isPlaying && oscillator) {
+                oscillator.frequency.setTargetAtTime(phys.hz, audioCtx.currentTime, 0.1);
+                gainNode.gain.setTargetAtTime(state.isFrozen ? 0 : (phys.vol * 0.1), audioCtx.currentTime, 0.1);
+            }
+
+            if(!state.isFrozen) state.phase -= (phys.f * 12);
+            requestAnimationFrame(loop);
+        }
+
+        // --- Audio & Events ---
+        function toggleAudio() {
+            if(!state.isPlaying) {
+                if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                oscillator = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                oscillator.type = 'sine';
+                const phys = getPhysics();
+                oscillator.frequency.value = phys.hz;
+                gainNode.gain.value = phys.vol * 0.1;
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.start();
+                state.isPlaying = true;
+                const btn = document.getElementById('audioBtn');
+                btn.classList.add('bg-rose-600', 'border-rose-500');
+                btn.classList.remove('bg-slate-800', 'border-slate-700');
+                document.getElementById('audioText').innerText = "Stop Sound";
+            } else {
+                oscillator.stop();
+                state.isPlaying = false;
+                const btn = document.getElementById('audioBtn');
+                btn.classList.remove('bg-rose-600', 'border-rose-500');
+                btn.classList.add('bg-slate-800', 'border-slate-700');
+                document.getElementById('audioText').innerText = "Play Sound";
+            }
+        }
+
+        document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+        document.getElementById('freezeBtn').addEventListener('click', (e) => {
+            state.isFrozen = !state.isFrozen;
+            e.currentTarget.classList.toggle('bg-rose-900');
+            e.currentTarget.innerHTML = state.isFrozen 
+                ? '<i data-lucide="play" class="w-4 h-4"></i> Resume' 
+                : '<i data-lucide="pause" class="w-4 h-4"></i> Freeze Frame';
+            lucide.createIcons();
+        });
+
+        loop();
+    </script>
+</body>
+</html>
